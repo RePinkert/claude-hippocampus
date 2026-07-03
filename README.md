@@ -4,20 +4,43 @@
 
 ## 安装
 
+`install.sh`（macOS / Linux / WSL）/ `install.ps1`（Windows PowerShell 原生）会自动部署到所有检测到的目标位置：
+
+- **Claude Code**：`~/.claude/commands/`
+- **OpenCode**：`~/.config/opencode/commands/`（v2.4 起自动同步，避免历史漂移问题）
+
+### macOS / Linux / WSL
+
 ```bash
-# 克隆项目
 git clone https://github.com/RePinkert/claude-hippocampus.git
 cd claude-hippocampus
-
-# 一键安装命令到 Claude Code
 bash install.sh
 ```
 
-或手动复制：
+### Windows PowerShell
+
+```powershell
+git clone https://github.com/RePinkert/claude-hippocampus.git
+cd claude-hippocampus
+.\install.ps1
+```
+
+### 手动安装
+
+如需手动部署到单一路径：
 
 ```bash
+# Claude Code
 cp commands/*.md ~/.claude/commands/
+
+# OpenCode
+mkdir -p ~/.config/opencode/commands/
+cp commands/*.md ~/.config/opencode/commands/
 ```
+
+### 多机器部署
+
+每个机器需手动跑一次 `install.sh` 或 `install.ps1`。`sync` 子命令可检测本地副本与 repo 的 drift——但不自动修复，避免误覆盖远端机器的不确定状态。
 
 ## 使用
 
@@ -52,6 +75,17 @@ cp commands/*.md ~/.claude/commands/
 ```
 
 从 session 日志提炼关键信息到项目记忆。包含**遗忘机制**：修剪过时/重复/已完成内容（需用户确认），并将已巩固的 session 日志归档到 `sessions/archive/`。
+
+> **Windows PowerShell 5.1 用户注意**：v2.4 起 `/consolidate` 已加固——使用 Edit 工具而非 PowerShell 文本命令处理文件，避免双重编码（PS 5.1 + zh-CN locale 下 `Get-Content` 默认 GBK 读 UTF-8、`Set-Content -Encoding UTF8` 写 BOM，会触发 UTF-8 → GBK → UTF-8 双重编码 mojibake）。如果你的 session 日志里出现了不可读的 mojibake 字符（如"鍋氫簡浠€涔"），说明旧版本 bug 已触发，需手动重建该文件（参考同项目其他 session 还原内容，或重建自 `projects/<name>.md` 的 `当前状态` + `操作陷阱` 节）。
+
+### 检测/同步本地副本
+
+```bash
+bash install.sh sync     # *nix / WSL
+.\install.ps1 sync        # Windows
+```
+
+检测 `~/.claude/commands/` 与 `~/.config/opencode/commands/` 已部署副本与 repo 的字节差异，输出哪些文件漂移。**不**自动修复——只报告。如有 drift，请手动跑 `bash install.sh` 或 `.\install.ps1` 重新部署。
 
 ## 架构
 
