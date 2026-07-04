@@ -38,7 +38,7 @@ mkdir -p <auto-memory-dir>/projects <auto-memory-dir>/sessions
 
 ## Session Protocol
 - **开始**：读取 `<auto-memory-dir>/MEMORY.md` + `<auto-memory-dir>/projects/<项目>.md`
-- **结束**：执行 `date +%Y-%m-%d-%H%M` 获取时间戳，写入 `<auto-memory-dir>/sessions/<timestamp>.md`
+- **结束**：执行 `Get-Date -Format "yyyy-MM-dd-HHmm"`（Windows）或 `date +%Y-%m-%d-%H%M`（Linux/macOS）获取时间戳，写入 `<auto-memory-dir>/sessions/<timestamp>.md`。**必须用代码获取时间，禁止凭记忆估算——幻觉时间戳会导致归档混乱。**
 - **巩固**：执行 `/consolidate`
 
 ## Model Switching

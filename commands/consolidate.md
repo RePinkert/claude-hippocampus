@@ -1,6 +1,6 @@
 ---
 description: 巩固 session 日志到项目记忆（海马体 replay）
-compatibility: Designed for Claude Code (1.0+) and OpenCode on Windows / macOS / Linux. v2.4+ enforces UTF-8 safe file I/O via Edit tool or .NET File API — do not use PowerShell Get-Content/Set-Content for text manipulation.
+compatibility: Designed for Claude Code (1.0+) and OpenCode on Windows / macOS / Linux. v2.5 enforces single-output report + timestamp anti-hallucination. v2.4+ enforces UTF-8 safe file I/O via Edit tool or .NET File API — do not use PowerShell Get-Content/Set-Content for text manipulation.
 allowed-tools: Edit Read Write Bash(git:*) Bash(date:*) Bash(grep:*) Bash(diff:*) Bash(Get-FileHash:*)
 ---
 
@@ -12,15 +12,19 @@ allowed-tools: Edit Read Write Bash(git:*) Bash(date:*) Bash(grep:*) Bash(diff:*
 
 ## 流程
 
+> **重要（一次性输出）**：步骤 1-6 为内部处理阶段，**禁止**在中间输出任何总结表格、汇报或统计。所有结果在内部累积后，在步骤 7 **一次性**输出完整报告。违反此约束会导致同一报告重复出现多次。
+
 1. 扫描 `<auto-memory-dir>/sessions/` 找到未标记 `[consolidated]` 的文件
-2. 对每个 session 日志：
+2. 对每个 session 日志（仅内部操作，不输出汇报）：
    - 提取项目状态变更 → 更新对应 `projects/<name>.md`
    - 提取关键发现/决策 → 追加到 `projects/<name>.md`
    - 提取操作陷阱/Gotchas → 追加到 `projects/<name>.md` 的"操作陷阱"节
    - 提取未完成事项 → 更新 `projects/<name>.md` 的"下一步"
-3. 更新 `MEMORY.md` 的项目状态表和 Current Focus
-4. 在已处理的 session 日志顶部添加 `[consolidated]` 标记
+3. 更新 `MEMORY.md` 的项目状态表和 Current Focus（仅内部操作，不输出汇报）
+4. 在已处理的 session 日志顶部添加 `[consolidated]` 标记（仅内部操作，不输出汇报）
    - **必须使用 Edit 工具**。oldString 为文件第一行（如 `# Session YYYY-MM-DD-HHMM`），newString 为 `[consolidated YYYY-MM-DD-HHMM]\n<原第一行>`。
+   - **时间戳必须从 session 文件名原样复制**（如文件名为 `2026-07-04-1546.md`，则标记为 `[consolidated 2026-07-04-1546]`）。**禁止**自行生成或猜测时间戳。
+   - 如需获取当前时间（如归档目录名），**必须**先执行代码：`Get-Date -Format "yyyy-MM-dd-HHmm"`（Windows）或 `date +%Y-%m-%d-%H%M`（Linux/macOS）。**禁止**凭模型内部时钟估算时间。
    - **禁止**用 bash 调 PowerShell 的 `Get-Content` / `Set-Content` / `Add-Content` / `Out-File` 或 `>` 重定向。这些命令在 PowerShell 5.1 + zh-CN locale 下会触发 UTF-8 → GBK 双重编码（Get-Content 无 `-Encoding` 默认 GBK 读 UTF-8 → Set-Content `-Encoding UTF8` 写 BOM → 中文字符变 mojibake）。
    - 如必须用 bash 处理文件读写，强制使用 .NET API：
      - 写入：`[System.IO.File]::WriteAllText($path, $content, (New-Object System.Text.UTF8Encoding $false))`（`UTF8Encoding($false)` = 无 BOM；`[Text.Encoding]::UTF8` 在 .NET 中**带 BOM**，会破坏现有无 BOM 文件的字节结构）
@@ -36,19 +40,24 @@ allowed-tools: Edit Read Write Bash(git:*) Bash(date:*) Bash(grep:*) Bash(diff:*
    c. 使用 AskUserQuestion 展示报告，等待用户确认后执行
    d. 如项目记忆超过 150 行，在报告中标注并建议优先修剪最旧内容
    e. 更新项目记忆中 `<!-- 最后更新: YYYY-MM-DD -->` 标记为当天日期
-6. **归档已巩固的 session 日志**：
+6. **归档已巩固的 session 日志**（仅内部操作，不输出汇报）：
    a. 创建 `<auto-memory-dir>/sessions/archive/` 目录（如不存在）
    b. 将已标记 `[consolidated]` 的 session 文件移至 `archive/` 子目录
       - **使用 PowerShell `Move-Item -LiteralPath <src> -Destination <dst>`**。
       - `Move-Item` 是文件系统级操作，**不会**重新编码——可安全使用。
       - 移动归档文件时如需用 bash 调 Linux `mv`，也安全（mv 是 fs 级 inode 重命名，不读文件内容）。
-   c. 汇报归档数量
-7. 汇报巩固结果（含新提炼信息 + 修剪摘要 + 归档统计）
+   c. 记录归档数量（内部计数，不输出）
+7. **一次性汇报**巩固结果（此步骤是整个流程中**唯一**允许输出报告的地方）：
+   - 新提炼信息（文件 → 内容摘要）
+   - 修剪摘要（如有）
+   - 归档统计
 
 ## 注意
 
 - 巩固以提炼新信息为主，同时可修剪过时/重复/已完成信息——修剪前需用户确认
 - 项目记忆超过 150 行时，consolidate 会主动建议修剪最旧内容
+- **一次性输出**：步骤 1-6 为内部处理，所有汇报仅在步骤 7 输出一次
+- **时间戳防幻觉**：`[consolidated]` 标记的时间戳必须从文件名复制，session 日志命名必须用代码获取时间——两者都禁止凭模型内部时钟估算
 - 如果项目记忆文件不存在，自动创建，使用以下模板：
   ```
   # <项目名>
