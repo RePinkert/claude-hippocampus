@@ -1,4 +1,4 @@
-# 海马体记忆系统 — Windows PowerShell 安装脚本 (v2.4)
+﻿# 海马体记忆系统 — Windows PowerShell 安装脚本 (v2.4)
 #
 # 用法:
 #   .\install.ps1         # 安装到所有检测到的目标位置
@@ -115,6 +115,8 @@ foreach ($target in $Targets) {
     }
 
     $platform = switch -Wildcard ($target) {
+        '*\.claude\commands' { '[Claude Code]' }
+        '*\.config\opencode\commands' { '[OpenCode]    ' }
         '*/.claude/commands' { '[Claude Code]' }
         '*/.config/opencode/commands' { '[OpenCode]    ' }
         default { '[自定义]    ' }

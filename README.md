@@ -82,7 +82,7 @@ cp commands/*.md ~/.config/opencode/commands/
 
 ```bash
 bash install.sh sync     # *nix / WSL
-.\install.ps1 sync        # Windows
+.\install.ps1 -Sync       # Windows
 ```
 
 检测 `~/.claude/commands/` 与 `~/.config/opencode/commands/` 已部署副本与 repo 的字节差异，输出哪些文件漂移。**不**自动修复——只报告。如有 drift，请手动跑 `bash install.sh` 或 `.\install.ps1` 重新部署。

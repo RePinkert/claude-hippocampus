@@ -87,10 +87,11 @@ if [ "$sync_mode" = true ]; then
         echo ""
         echo "注意：sync 仅本地报告。多机器部署需在每台机器手动跑 install.sh / install.ps1。"
         echo "      sync 不会跨机器同步——这是有意为之，避免覆盖远端机器的不确定状态。"
+        exit 1
     else
         echo "所有安装副本与 repo 一致。"
+        exit 0
     fi
-    exit 0
 fi
 
 # ---------- 正常安装模式 ----------
